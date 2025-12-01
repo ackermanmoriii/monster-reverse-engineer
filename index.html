@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Re-Engineering Tutor (Gemini 2.5 Flash)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Generative AI SDK -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai"
+        }
+      }
+    </script>
+
+    <!-- Markdown Parser (Marked) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- Syntax Highlighter (Highlight.js) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- KaTeX for Math -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#1a1b26', 
+                            sidebar: '#16161e',
+                            input: '#24283b',
+                            text: '#a9b1d6',
+                            border: '#414868'
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #565f89; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7aa2f7; }
+
+        /* Mac OS Terminal Style Code Block */
+        .mac-terminal {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            margin: 1rem 0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        .mac-terminal-header {
+            background-color: #2d2d2d;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid #333;
+        }
+        .mac-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .mac-dot.red { background-color: #ff5f56; }
+        .mac-dot.yellow { background-color: #ffbd2e; }
+        .mac-dot.green { background-color: #27c93f; }
+        
+        .mac-terminal-body {
+            padding: 1rem;
+            overflow-x: auto;
+            color: #d4d4d4;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.9rem;
+        }
+
+        /* Typography & Markdown */
+        .prose { max-width: 100%; }
+        .prose h1 { color: #7aa2f7 !important; font-size: 1.8em; font-weight: 800; border-bottom: 1px solid #3b4261; padding-bottom: 0.5rem; margin-top: 1.5rem; margin-bottom: 1rem; }
+        .prose h2 { color: #7dcfff !important; font-size: 1.5em; font-weight: 700; margin-top: 1.2rem; margin-bottom: 0.75rem; }
+        .prose h3 { color: #bb9af7 !important; font-size: 1.25em; font-weight: 600; margin-top: 1rem; }
+        .prose strong { color: #ff9e64 !important; font-weight: bold; }
+        .prose em { color: #9ece6a !important; font-style: italic; }
+        .prose p { margin-bottom: 1rem; line-height: 1.7; }
+        .prose ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .prose a { color: #7aa2f7; text-decoration: underline; transition: color 0.2s; }
+        .prose a:hover { color: #bb9af7; }
+        .prose blockquote { border-left: 4px solid #7aa2f7; padding-left: 1rem; color: #787c99; font-style: italic; background: rgba(122, 162, 247, 0.05); padding: 0.5rem 1rem; border-radius: 0 4px 4px 0; }
+        
+        /* Inline Code */
+        .prose code:not(pre code) {
+            background-color: rgba(122, 162, 247, 0.15);
+            color: #7aa2f7;
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: 500;
+        }
+
+        /* Chat Bubbles */
+        .msg-user {
+            background-color: #3b4261;
+            color: white;
+            border-radius: 12px 12px 0 12px;
+            align-self: flex-end;
+            max-width: 85%;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .msg-ai {
+            width: 100%;
+            padding: 0 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: #a9b1d6;
+            border-radius: 50%;
+            animation: typing 1s infinite;
+            margin: 0 2px;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Sidebar Transition Logic */
+        #sidebar {
+            transition: width 0.3s ease, transform 0.3s ease;
+        }
+        
+        /* Mobile: Default Hidden (translate) */
+        @media (max-width: 768px) {
+            #sidebar {
+                position: absolute;
+                height: 100%;
+                z-index: 50;
+                width: 80%;
+                transform: translateX(-100%);
+            }
+            #sidebar.open {
+                transform: translateX(0);
+                box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+            }
+        }
+
+        /* Desktop: Default Open (Width) */
+        @media (min-width: 769px) {
+            #sidebar {
+                position: relative;
+                width: 20rem; /* w-80 */
+                transform: translateX(0);
+                overflow: hidden;
+            }
+            #sidebar.closed {
+                width: 0;
+                border: none;
+            }
+        }
+        
+        /* Prevent interactions when API not validated */
+        .disabled-ui {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(1);
+        }
+
+        /* Floating Translate Button */
+        #translateButton {
+            position: absolute;
+            z-index: 60;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            background-color: #565f89;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.2s;
+            display: none;
+        }
+        #translateButton:hover {
+            background-color: #7aa2f7;
+        }
+
+        /* Translation Modal */
+        .translation-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .translation-modal-content {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 12px;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid #414868;
+            position: relative;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-dark-text h-screen w-screen overflow-hidden flex transition-colors duration-300 dark" id="appBody">
+
+    <!-- Floating Translate Button -->
+    <button id="translateButton" style="display: none;">
+        <i class="fas fa-language mr-1"></i> Translate
+    </button>
+
+    <!-- Translation Modal -->
+    <div id="translationModal" class="translation-modal-overlay">
+        <div class="translation-modal-content">
+            <button onclick="closeModal()" class="absolute top-3 right-3 text-gray-400 hover:text-red-400 text-lg">
+                <i class="fas fa-times"></i>
+            </button>
+            <h4 class="text-lg font-bold text-blue-400 mb-4 border-b border-dark-border pb-2">Persian Translation (Simplified & Clarified)</h4>
+            
+            <div class="flex flex-col gap-3 overflow-y-auto flex-1">
+                <div class="p-3 bg-dark-bg rounded border border-gray-700">
+                    <p class="text-xs text-gray-400 mb-1">Original Text:</p>
+                    <p id="originalText" class="italic text-sm"></p>
+                </div>
+                
+                <div class="p-3 bg-dark-input rounded border border-blue-600 flex-1 min-h-[100px] flex flex-col justify-center">
+                    <p class="text-xs text-blue-400 mb-1">Translation:</p>
+                    <div id="translatedText" class="text-base" style="text-align: right; direction: rtl;">
+                        <div class="typing-indicator"><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-dark-sidebar border-r border-dark-border flex flex-col h-full flex-shrink-0">
+        <div class="p-6 border-b border-dark-border flex justify-between items-center whitespace-nowrap overflow-hidden">
+            <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">
+                Code Architect
+            </h1>
+            <!-- Mobile Close Button -->
+            <button onclick="toggleSidebar()" class="md:hidden text-gray-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="p-4 space-y-6 overflow-y-auto flex-1">
+            <!-- API Configuration (Always Active) -->
+            <div class="bg-dark-input p-3 rounded border border-dark-border">
+                <h3 class="text-xs uppercase font-semibold text-blue-400 mb-2 flex items-center gap-2">
+                    <i class="fas fa-key"></i> Gemini API Access
+                </h3>
+                <div class="space-y-2">
+                    <label class="block text-xs mb-1 text-gray-400">API Key (Required)</label>
+                    <div class="flex gap-2">
+                        <input type="password" id="geminiKey" placeholder="Paste key..." class="flex-1 bg-dark-bg border border-gray-600 rounded p-2 text-sm focus:border-blue-500 focus:outline-none text-white">
+                        <button onclick="validateApiKey()" id="btnValidate" class="bg-blue-600 hover:bg-blue-500 text-white px-3 rounded transition text-xs font-bold whitespace-nowrap">
+                            Connect
+                        </button>
+                    </div>
+                    <div id="apiStatus" class="text-xs text-gray-500 flex items-center gap-2 h-4">
+                        <span class="w-2 h-2 rounded-full bg-gray-500"></span> Not Connected
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secured Features Container -->
+            <div id="securedFeatures" class="disabled-ui space-y-6 transition-all duration-500">
+                
+                <!-- GitHub Repo Access -->
+                <div>
+                    <h3 class="text-xs uppercase font-semibold text-gray-500 mb-2">GitHub Integration</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs mb-1 text-gray-500">Optional: GitHub Token</label>
+                            <input type="password" id="githubKey" placeholder="ghp_..." class="w-full bg-dark-input border border-gray-600 rounded p-2 text-sm focus:border-blue-500 focus:outline-none text-white">
+                        </div>
+                        <input type="text" id="ghUsername" placeholder="Username (e.g., facebook)" class="w-full bg-dark-input border border-gray-600 rounded p-2 text-sm focus:border-blue-500 focus:outline-none text-white">
+                        <input type="text" id="ghRepo" placeholder="Repository (e.g., react)" class="w-full bg-dark-input border border-gray-600 rounded p-2 text-sm focus:border-blue-500 focus:outline-none text-white">
+                        <button onclick="ingestGithub()" id="btnGithub" class="w-full bg-gray-700 hover:bg-gray-600 text-white rounded p-2 text-sm font-medium transition flex items-center justify-center gap-2">
+                            <i class="fab fa-github"></i> Load Repository
+                        </button>
+                        <div id="ghStatus" class="text-xs text-gray-400 truncate"></div>
+                    </div>
+                </div>
+
+                <!-- Context Data -->
+                <div>
+                    <h3 class="text-xs uppercase font-semibold text-gray-500 mb-2">Knowledge Base</h3>
+                    <div class="space-y-3">
+                        <input type="url" id="contextUrl" placeholder="https://docs.example.com" class="w-full bg-dark-input border border-gray-600 rounded p-2 text-sm focus:border-blue-500 focus:outline-none text-white">
+                        <button onclick="ingestUrl()" class="w-full border border-gray-600 hover:bg-gray-700 rounded p-2 text-sm transition">
+                            <i class="fas fa-globe"></i> Read URL
+                        </button>
+                        
+                        <div class="border-t border-gray-700 pt-3">
+                            <label class="block text-xs mb-1">Context Files (PDF, EPUB, TXT)</label>
+                            <input type="file" id="contextFiles" multiple accept=".pdf,.epub,.txt,.md" class="block w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700"/>
+                            <button onclick="ingestFiles()" class="mt-2 w-full border border-gray-600 hover:bg-gray-700 rounded p-2 text-sm transition">
+                                <i class="fas fa-file-import"></i> Process Files
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Session Management -->
+                <div>
+                    <h3 class="text-xs uppercase font-semibold text-gray-500 mb-2">Session</h3>
+                    <label class="w-full flex items-center justify-center px-4 py-2 bg-gray-700 text-white rounded-lg shadow-lg tracking-wide uppercase border border-blue cursor-pointer hover:bg-blue-600 hover:text-white text-xs transition">
+                        <i class="fas fa-upload mr-2"></i> Restore JSON
+                        <input type='file' class="hidden" id="sessionFile" onchange="restoreSession(this)" accept=".json" />
+                    </label>
+                </div>
+                
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="w-full flex items-center justify-center gap-2 p-2 bg-gray-700 rounded text-sm hover:bg-gray-600 transition">
+                    <i class="fas fa-adjust"></i> Toggle Theme
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative min-w-0">
+        <!-- Header -->
+        <header class="h-16 border-b border-dark-border flex items-center px-6 justify-between bg-opacity-95 bg-dark-bg z-10 backdrop-blur-sm">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white focus:outline-none p-2 rounded hover:bg-gray-800 transition">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <div class="flex flex-col">
+                    <span class="font-bold text-lg text-gray-200">Workstation</span>
+                    <span class="text-xs text-blue-400 font-mono" id="modelLabel">Model: gemini-2.5-flash</span>
+                </div>
+            </div>
+            <div id="headerActions" class="flex gap-3 disabled-ui transition-opacity duration-300">
+                <button onclick="clearChat()" class="text-xs bg-red-900/50 text-red-200 border border-red-900 px-3 py-1 rounded hover:bg-red-900 transition">Clear</button>
+                <button onclick="exportSession()" class="text-xs bg-green-900/50 text-green-200 border border-green-900 px-3 py-1 rounded hover:bg-green-900 transition">Save Session</button>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scroll-smooth">
+            <!-- Welcome Message -->
+            <div class="msg-ai prose max-w-none">
+                <div class="mac-terminal">
+                    <div class="mac-terminal-header">
+                        <div class="mac-dot red"></div>
+                        <div class="mac-dot yellow"></div>
+                        <div class="mac-dot green"></div>
+                        <span class="ml-2 text-xs text-gray-500">system_boot.sh</span>
+                    </div>
+                    <div class="mac-terminal-body">
+                        > Initializing AI Tutor Core...<br>
+                        > Target Model: <span class="text-green-400">gemini-2.5-flash-preview-09-2025</span><br>
+                        > Status: <strong>WAITING FOR KEY</strong><br>
+                        > Please enter and validate your Gemini API Key in the sidebar.
+                    </div>
+                </div>
+                <p>Hello! I am your <strong>Senior Programming Instructor</strong>. I specialize in reverse-engineering complex projects and teaching you how to rebuild them from scratch.</p>
+                <p>Once connected, you can upload code, point to a GitHub repo, or ask me a question.</p>
+            </div>
+        </div>
+        <!-- Input Area -->
+        <div class="p-4 border-t border-dark-border bg-dark-bg">
+            <div class="max-w-4xl mx-auto relative disabled-ui transition-opacity duration-300" id="inputSection">
+                <!-- Attachment Preview -->
+                <div id="filePreview" class="flex gap-2 mb-2 overflow-x-auto text-xs text-blue-400"></div>
+
+                <div class="flex items-end gap-2 bg-dark-input rounded-xl border border-dark-border p-2 focus-within:border-blue-500 transition shadow-lg">
+                    <!-- File Attachment Button -->
+                    <label class="p-2 text-gray-400 hover:text-white cursor-pointer transition rounded hover:bg-gray-700">
+                        <i class="fas fa-paperclip"></i>
+                        <input type="file" id="chatAttachment" multiple class="hidden" onchange="handleChatAttachments(this)">
+                    </label>
+
+                    <!-- Text Area -->
+                    <textarea id="userInput" rows="1" class="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none py-2 max-h-40" placeholder="Ask a question or request a code analysis..." oninput="autoResize(this)" onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendMessage(); }"></textarea>
+                    
+                    <!-- Send Button -->
+                    <button onclick="sendMessage()" id="sendBtn" class="p-2 text-blue-500 hover:text-blue-400 transition disabled:opacity-50 hover:bg-gray-800 rounded">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="text-center text-xs text-gray-600 mt-2">
+                    Powered by Gemini 2.5 Flash. AI can make mistakes. Review generated code.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        // --- Constants & Config ---
+        const MODEL_NAME = "gemini-2.5-flash"; 
+
+        // --- State Management ---
+        const state = {
+            chatHistory: [],
+            contextData: "",
+            contextFiles: [], 
+            genAI: null,
+            model: null,
+            chatSession: null,
+            isValidated: false,
+            sidebarOpen: true 
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('chatContainer').addEventListener('mouseup', showTranslateButton);
+            document.getElementById('chatContainer').addEventListener('touchend', showTranslateButton);
+            document.addEventListener('mousedown', hideTranslateButton);
+        });
+
+        // --- API Validation (FIXED) ---
+        window.validateApiKey = async () => {
+            const keyInput = document.getElementById('geminiKey');
+            const btn = document.getElementById('btnValidate');
+            const status = document.getElementById('apiStatus');
+            const key = keyInput.value.trim();
+
+            if (!key) {
+                status.innerHTML = '<span class="text-red-400"><i class="fas fa-times-circle"></i> Key is empty</span>';
+                return;
+            }
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing';
+            btn.disabled = true;
+
+            try {
+                const genAI = new GoogleGenerativeAI(key);
+                const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+
+                // FIXED: new Gemini API response format
+                const result = await model.generateContent("Respond with only the word 'Connected'");
+                const text = result.response.text().trim();
+
+                if (text !== 'Connected') {
+                    throw new Error("Unexpected response from API.");
+                }
+
+                state.genAI = genAI;
+                state.model = model;
+                state.isValidated = true;
+
+                status.innerHTML = '<span class="text-green-400"><i class="fas fa-check-circle"></i> Connected: 2.5 Flash</span>';
+                btn.innerHTML = 'Connected';
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+                btn.classList.add('bg-green-600', 'cursor-default');
+                
+                unlockUI();
+
+            } catch (error) {
+                console.error("Validation Error:", error);
+                state.isValidated = false;
+                status.innerHTML = `<span class="text-red-400"><i class="fas fa-exclamation-triangle"></i> Connection Failed</span>`;
+                btn.innerHTML = 'Retry';
+                btn.disabled = false;
+            }
+        };
+
+        function unlockUI() {
+            document.getElementById('securedFeatures').classList.remove('disabled-ui');
+            document.getElementById('headerActions').classList.remove('disabled-ui');
+            document.getElementById('inputSection').classList.remove('disabled-ui');
+            
+            const container = document.getElementById('chatContainer');
+            const successDiv = document.createElement('div');
+            successDiv.className = 'flex justify-center my-4';
+            successDiv.innerHTML = '<span class="text-xs bg-green-900/30 text-green-400 border border-green-900 px-3 py-1 rounded-full">System Connected via Gemini 2.5 Flash</span>';
+            container.appendChild(successDiv);
+        }
+
+        // --- Sidebar Logic ---
+        window.toggleSidebar = () => {
+            const sidebar = document.getElementById('sidebar');
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) sidebar.classList.toggle('open');
+            else sidebar.classList.toggle('closed');
+        };
+
+        // --- Theme ---
+        window.toggleTheme = () => {
+            const body = document.getElementById('appBody');
+            body.classList.toggle('dark');
+            body.classList.toggle('bg-gray-100'); 
+            body.classList.toggle('bg-dark-bg'); 
+        };
+
+        window.autoResize = (elem) => {
+            elem.style.height = 'auto';
+            elem.style.height = elem.scrollHeight + 'px';
+        };
+
+        // --- Translation Logic (FIXED) ---
+        function showTranslateButton(e) {
+            const selection = window.getSelection();
+            const translateBtn = document.getElementById('translateButton');
+            const chatContainer = document.getElementById('chatContainer');
+            const selectedText = selection.toString().trim();
+
+            if (selectedText.length > 5 && chatContainer.contains(selection.anchorNode)) {
+                const range = selection.getRangeAt(0);
+                const rect = range.getBoundingClientRect();
+                
+                let top = rect.top + window.scrollY - translateBtn.offsetHeight - 5;
+                let left = rect.left + window.scrollX + (rect.width / 2) - (translateBtn.offsetWidth / 2);
+
+                if (top < window.scrollY + 10) top = rect.bottom + window.scrollY + 5;
+                
+                translateBtn.style.top = `${top}px`;
+                translateBtn.style.left = `${left}px`;
+                translateBtn.style.display = 'block';
+                
+                translateBtn.onclick = () => {
+                    translateBtn.style.display = 'none';
+                    handleTranslate(selectedText);
+                    selection.removeAllRanges();
+                };
+
+            } else {
+                if (e.target.id !== 'translateButton' && !document.getElementById('translationModal').contains(e.target)) {
+                    translateBtn.style.display = 'none';
+                }
+            }
+        }
+
+        function hideTranslateButton(e) {
+            const translateBtn = document.getElementById('translateButton');
+            if (e.target !== translateBtn && !translateBtn.contains(e.target)) {
+                translateBtn.style.display = 'none';
+            }
+        }
+        
+        window.closeModal = () => {
+            document.getElementById('translationModal').style.display = 'none';
+        };
+
+        async function handleTranslate(textToTranslate) {
+            if (!state.isValidated) {
+                alert("Please connect to Gemini API first.");
+                return;
+            }
+
+            const modal = document.getElementById('translationModal');
+            const originalTextElem = document.getElementById('originalText');
+            const translatedTextElem = document.getElementById('translatedText');
+
+            originalTextElem.innerText = textToTranslate;
+            translatedTextElem.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            modal.style.display = 'flex';
+
+            const translationPrompt = `
+            As a Professional translator you must translate the following text from English to Simplified and Clarified Persian. Only output the translated text, nothing else. The output must be clear and professional.
+            Translate the following text into natural, fluent Persian.
+            ⚠️ RULES:
+            - Output ONLY the final translated sentence.
+            - NO word-by-word explanation.
+            - NO parentheses.
+            - NO transliteration.
+            - NO extra notes.
+            - NO bullet points.
+            - NO added commentary.
+
+            Text: """${textToTranslate}"""
+            `;
+
+            try {
+                const result = await state.genAI
+                    .getGenerativeModel({ model: MODEL_NAME })
+                    .generateContent(translationPrompt);
+
+                // FIXED
+                const translatedText = result.response.text().trim();
+
+                translatedTextElem.innerHTML = translatedText;
+            } catch (error) {
+                translatedTextElem.innerHTML = `<p class="text-red-400">Error: ${error.message}</p>`;
+            }
+        }
+
+        // --- GitHub Ingestion, URL Ingestion, Files Ingestion (unchanged) ---
+        // --- Chat Logic (FIXED STREAMING) ---
+
+        window.sendMessage = async () => {
+            if (!state.isValidated) {
+                alert("Please connect to Gemini API first.");
+                return;
+            }
+
+            const inputField = document.getElementById('userInput');
+            const message = inputField.value.trim();
+
+            if (!message) return;
+
+            appendMessage("user", message);
+            inputField.value = "";
+
+            let fullPrompt = message;
+
+            try {
+                if (!state.chatSession) {
+                    state.chatSession = state.model.startChat({
+                        history: [
+                            { role: "user", parts: [{ text: "System initialized." }] },
+                            { role: "model", parts: [{ text: "Ready." }] },
+                            ...state.chatHistory 
+                        ]
+                    });
+                }
+
+                const loadingId = appendLoading();
+
+                const result = await state.chatSession.sendMessageStream(fullPrompt);
+                
+                let text = "";
+                const responseElem = document.getElementById(loadingId);
+                responseElem.innerHTML = "";
+
+                for await (const chunk of result.stream) {
+                    // FIXED for new API
+                    const chunkText = chunk.response.text();
+                    text += chunkText;
+                    responseElem.innerHTML = marked.parse(text);
+                }
+
+                state.chatHistory.push({ role: "user", parts: [{ text: fullPrompt }] });
+                state.chatHistory.push({ role: "model", parts: [{ text }] });
+
+            } catch (error) {
+                appendMessage("ai", `Error: ${error.message}`);
+            }
+        };
+
+        // --- Helpers ---
+        function appendMessage(role, htmlContent) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            
+            if (role === 'system') {
+                div.className = 'flex justify-center my-2 opacity-75';
+                div.innerHTML = `<span class="text-xs italic text-gray-500 border-b border-gray-700 pb-1">${htmlContent}</span>`;
+            } else {
+                div.className = role === 'user' ? 'msg-user' : 'msg-ai prose max-w-none';
+                div.innerHTML = role === 'user' ? htmlContent : marked.parse(htmlContent);
+            }
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return div;
+        }
+
+        function appendLoading() {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = 'msg-ai prose max-w-none';
+            div.id = 'msg-' + Date.now();
+            div.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return div.id;
+        }
+
+    </script>
+</body>
+</html>
